@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@chezz</title>
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #ffe30e;
+      --accent-soft: rgba(255, 227, 14, 0.72);
+      --bg-base: #0a0a0a;
+      --card-bg: rgba(22, 22, 22, 0.21);
+      --card-gradient: linear-gradient(25deg, rgba(30, 30, 30, 0.21), rgba(255, 225, 0, 0.21));
+      --subcard-bg: rgba(255, 255, 255, 0.06);
+      --subcard-border: rgba(255, 227, 14, 0.14);
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-base);
+      color: var(--accent);
+      font-family: 'Satoshi', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Background Layer */
+    .bg-image {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-color: var(--bg-base);
+      background-image: url('https://r2.guns.lol/bcdd83ec-a8b7-48b2-ba8a-e97f002937de.webp');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .bg-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: radial-gradient(circle at center, rgba(10, 10, 10, 0.18) 0%, rgba(10, 10, 10, 0.58) 100%);
+      pointer-events: none;
+    }
+
+    #rainCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Splash Overlay */
+    .splash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 10, 10, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      cursor: pointer;
+      border: none;
+      width: 100%;
+      height: 100%;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    .splash-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-text {
+      color: #ffffff;
+      font-family: inherit;
+      font-size: clamp(1.25rem, 3vw, 1.65rem);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 18px rgba(255, 255, 255, 0.45);
+      user-select: none;
+    }
+
+    /* Top-left Mute Button */
+    .audio-toggle {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 20;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 227, 14, 0.18);
+      background: var(--card-bg);
+      background-image: var(--card-gradient);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .audio-toggle:hover {
+      transform: scale(1.06);
+      border-color: rgba(255, 227, 14, 0.45);
+      box-shadow: 0 0 14px rgba(255, 227, 14, 0.25);
+    }
+
+    .audio-toggle svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+    }
+
+    /* Main Content Container */
+    .page-wrapper {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 76px 16px 40px;
+      gap: 16px;
+    }
+
+    /* Glass Cards */
+    .glass-card {
+      width: 100%;
+      max-width: 640px;
+      border-radius: var(--radius);
+      background-color: var(--card-bg);
+      background-image: var(--card-gradient);
+      backdrop-filter: blur(23px);
+      -webkit-backdrop-filter: blur(23px);
+      border: 1px solid rgba(255, 227, 14, 0.12);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .profile-card {
+      padding: 35px 20px 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    /* Avatar */
+    .avatar-wrap {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid rgba(255, 227, 14, 0.35);
+      box-shadow: 0 0 24px rgba(255, 227, 14, 0.22);
+      flex-shrink: 0;
+    }
+
+    .avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Glitch Display Name */
+    .display-name {
+      position: relative;
+      display: inline-block;
+      font-size: clamp(1.9rem, 5vw, 2.35rem);
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.01em;
+      line-height: 1.15;
+      text-shadow: 0 0 16px rgba(255, 227, 14, 0.5);
+    }
+
+    .display-name::before,
+    .display-name::after {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.75;
+    }
+
+    .display-name::before {
+      color: #fff275;
+      animation: glitchSliceTop 3.2s infinite linear alternate-reverse;
+    }
+
+    .display-name::after {
+      color: #ff9f0e;
+      animation: glitchSliceBottom 2.7s infinite linear alternate-reverse;
+    }
+
+    @keyframes glitchSliceTop {
+      0%, 82%, 100% {
+        clip-path: inset(0 0 100% 0);
+        transform: translate(0, 0);
+      }
+      84% {
+        clip-path: inset(8% 0 68% 0);
+        transform: translate(-3px, -1px);
+      }
+      88% {
+        clip-path: inset(38% 0 42% 0);
+        transform: translate(3px, 1px);
+      }
+      92% {
+        clip-path: inset(12% 0 72% 0);
+        transform: translate(-2px, 0);
+      }
+      96% {
+        clip-path: inset(0 0 100% 0);
+        transform: translate(0, 0);
+      }
+    }
+
+    @keyframes glitchSliceBottom {
+      0%, 78%, 100% {
+        clip-path: inset(100% 0 0 0);
+        transform: translate(0, 0);
+      }
+      81% {
+        clip-path: inset(62% 0 14% 0);
+        transform: translate(3px, 1px);
+      }
+      85% {
+        clip-path: inset(76% 0 4% 0);
+        transform: translate(-3px, -1px);
+      }
+      90% {
+        clip-path: inset(52% 0 28% 0);
+        transform: translate(2px, 0);
+      }
+      94% {
+        clip-path: inset(100% 0 0 0);
+        transform: translate(0, 0);
+      }
+    }
+
+    /* Bio & Location */
+    .bio {
+      font-size: 19px;
+      font-weight: 570;
+      color: var(--accent);
+      text-shadow: 0 0 10px rgba(255, 227, 14, 0.28);
+    }
+
+    .location {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--accent);
+      opacity: 0.92;
+    }
+
+    .location svg {
+      width: 16px;
+      height: 16px;
+      fill: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Discord Sub-Card */
+    .discord-card {
+      width: 100%;
+      max-width: 340px;
+      margin-top: 4px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--subcard-bg);
+      border: 1px solid var(--subcard-border);
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      text-align: left;
+    }
+
+    .discord-avatar-box {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+    }
+
+    .discord-avatar-box img.discord-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .status-idle {
+      position: absolute;
+      right: -1px;
+      bottom: -1px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #141414;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .status-idle svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .discord-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .discord-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .discord-username {
+      font-size: 18.5px;
+      font-weight: 550;
+      color: var(--accent);
+      line-height: 1.15;
+    }
+
+    .guild-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 227, 14, 0.22);
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.03em;
+    }
+
+    .guild-pill img {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      object-fit: contain;
+    }
+
+    .discord-badge {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      display: inline-block;
+    }
+
+    .discord-status-text {
+      font-size: 13.5px;
+      color: rgba(255, 227, 14, 0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .discord-status-text img.custom-emoji {
+      width: 15px;
+      height: 15px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .discord-activity-text {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.78);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: none;
+    }
+
+    /* Social & Custom Links */
+    .links-row {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px 16px;
+      max-width: 560px;
+      padding: 4px 6px;
+    }
+
+    .social-item {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .social-item:hover {
+      transform: translateY(-3px) scale(1.12);
+    }
+
+    .social-item svg {
+      width: 28px;
+      height: 28px;
+      fill: currentColor;
+      filter: drop-shadow(1px 0px 7px currentColor);
+    }
+
+    .social-youtube { color: rgb(255, 0, 0); }
+    .social-github { color: rgb(250, 250, 250); }
+    .social-steam { color: rgb(235, 235, 235); }
+    .social-twitch { color: rgb(148, 72, 255); }
+    .social-reddit { color: rgb(254, 64, 0); }
+    .social-xbox { color: rgb(16, 124, 16); }
+    .social-ps { color: rgb(0, 111, 205); }
+    .social-discord { color: rgb(88, 101, 242); }
+
+    .social-item img {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .social-item::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: calc(100% + 9px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: rgba(15, 15, 15, 0.92);
+      border: 1px solid rgba(255, 227, 14, 0.28);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 30;
+    }
+
+    .social-item:hover::after,
+    .social-item:focus-visible::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .glow-pink { filter: drop-shadow(1px 0px 7px rgb(224, 12, 145)); }
+    .glow-blue { filter: drop-shadow(1px 0px 7px rgb(4, 110, 249)); }
+    .glow-purple { filter: drop-shadow(1px 0px 7px rgb(168, 85, 230)); }
+
+    /* Music Player Card */
+    .music-card {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .album-art {
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 227, 14, 0.25);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .player-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .track-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(255, 227, 14, 0.1);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.18s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 227, 14, 0.22);
+      transform: scale(1.06);
+    }
+
+    .ctrl-btn svg {
+      width: 17px;
+      height: 17px;
+      fill: currentColor;
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .time-label {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 227, 14, 0.85);
+      min-width: 32px;
+    }
+
+    .time-label.right {
+      text-align: right;
+    }
+
+    .progress-bar-wrap {
+      position: relative;
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(255, 227, 14, 0.6);
+      transition: width 0.1s linear;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 60;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: rgba(18, 18, 18, 0.94);
+      border: 1px solid rgba(255, 227, 14, 0.45);
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 480px) {
+      .profile-card {
+        padding: 28px 14px 24px;
+      }
+      .music-card {
+        padding: 14px;
+        gap: 12px;
+      }
+      .album-art {
+        width: 54px;
+        height: 54px;
+      }
+      .links-row {
+        gap: 12px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-image" aria-hidden="true"></div>
+  <div class="bg-vignette" aria-hidden="true"></div>
+  <canvas id="rainCanvas" aria-hidden="true"></canvas>
+
+  <!-- Splash Screen -->
+  <button type="button" id="splashOverlay" class="splash-overlay" aria-label="Click to enter page">
+    <span class="splash-text">click to enter...</span>
+  </button>
+
+  <!-- Top-Left Global Audio Mute/Unmute Toggle -->
+  <button type="button" id="muteToggle" class="audio-toggle" aria-label="Toggle audio mute" title="Mute / Unmute">
+    <svg id="iconVolumeOn" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+    </svg>
+    <svg id="iconVolumeOff" viewBox="0 0 24 24" aria-hidden="true" style="display: none;">
+      <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.796 8.796 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z"/>
+    </svg>
+  </button>
+
+  <!-- Main Stacked Layout -->
+  <main class="page-wrapper">
+    <!-- Main Profile Card -->
+    <section class="glass-card profile-card" aria-label="Profile">
+      <div class="avatar-wrap">
+        <img
+          id="profileAvatar"
+          src="https://cdn.discordapp.com/avatars/1216257021985423363/8572e26329f375ccd475725acf723dd8.webp?size=512"
+          alt="chezz2413 avatar"
+        />
+      </div>
+
+      <h1 class="display-name" data-text="chezz2413">chezz2413</h1>
+      <p class="bio">I like cheese</p>
+
+      <div class="location">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>
+        </svg>
+        <span>USA</span>
+      </div>
+
+      <!-- Discord Presence Sub-Card -->
+      <div class="discord-card">
+        <div class="discord-avatar-box">
+          <img
+            id="discordAvatar"
+            class="discord-avatar"
+            src="https://cdn.discordapp.com/avatars/1216257021985423363/8572e26329f375ccd475725acf723dd8.webp?size=512"
+            alt="Discord avatar"
+          />
+          <span id="discordStatusDot" class="status-idle" title="Idle" aria-label="Idle status">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path fill="#f0b232" d="M8 1a7 7 0 1 0 7 7 5.2 5.2 0 0 1-7-7z"/>
+            </svg>
+          </span>
+        </div>
+        <div class="discord-info">
+          <div class="discord-row">
+            <span id="discordUsername" class="discord-username">chezz2413</span>
+            <span id="discordGuildPill" class="guild-pill">
+              <img
+                id="discordGuildBadge"
+                src="https://cdn.discordapp.com/clan-badges/734077874708938864/7da354c0d86aad6a7f9bddf75166fbc4.png"
+                alt="RNTH clan badge"
+              />
+              <span id="discordGuildTag">RNTH</span>
+            </span>
+            <img
+              id="discordBadge"
+              class="discord-badge"
+              src="https://cdn.discordapp.com/badge-icons/011940fd013da3f7fb926e4a1cd2e618.png"
+              alt="HypeSquad Brilliance"
+              title="HypeSquad Brilliance"
+            />
+          </div>
+          <div id="discordStatusText" class="discord-status-text">🧀 hi</div>
+          <div id="discordActivityText" class="discord-activity-text"></div>
+        </div>
+      </div>
+
+      <!-- Social & Custom Links (11 Icons) -->
+      <nav class="links-row" aria-label="Social and custom links">
+        <!-- 1. YouTube -->
+        <a class="social-item social-youtube" href="https://youtube.com/@Chezz24133" target="_blank" rel="noopener noreferrer" data-tooltip="YouTube" aria-label="YouTube">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M23.5 6.2a3.01 3.01 0 0 0-2.12-2.13C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.57A3.01 3.01 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3.01 3.01 0 0 0 2.12 2.13c1.88.57 9.38.57 9.38.57s7.5 0 9.38-.57a3.01 3.01 0 0 0 2.12-2.13A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>
+          </svg>
+        </a>
+
+        <!-- 2. GitHub -->
+        <a class="social-item social-github" href="https://github.com/chezz24133" target="_blank" rel="noopener noreferrer" data-tooltip="GitHub" aria-label="GitHub">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 .5A12 12 0 0 0 8.2 23.9c.6.1.8-.26.8-.58v-2.05c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.25 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.49 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.22.69.82.58A12 12 0 0 0 12 .5z"/>
+          </svg>
+        </a>
+
+        <!-- 3. Steam -->
+        <a class="social-item social-steam" href="https://steamcommunity.com/id/Chezz2413" target="_blank" rel="noopener noreferrer" data-tooltip="Steam" aria-label="Steam">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M11.98 0a12 12 0 0 0-11.9 10.6l6.43 2.66a3.4 3.4 0 0 1 1.92-.59c.07 0 .14 0 .2.01l2.86-4.15v-.06a4.54 4.54 0 1 1 4.54 4.54h-.1l-4.08 2.91c0 .06.01.11.01.17a3.41 3.41 0 0 1-6.77.59L.53 14.8A12 12 0 1 0 11.98 0zM7.6 18.2l-1.47-.61a2.55 2.55 0 1 0 1.43-3.43l1.52.63a1.88 1.88 0 1 1-1.48 3.41zm8.43-6.7a3.03 3.03 0 1 0 0-6.06 3.03 3.03 0 0 0 0 6.06zm0-1.14a1.89 1.89 0 1 1 0-3.78 1.89 1.89 0 0 1 0 3.78z"/>
+          </svg>
+        </a>
+
+        <!-- 4. Twitch -->
+        <a class="social-item social-twitch" href="https://twitch.tv/chezz2413" target="_blank" rel="noopener noreferrer" data-tooltip="Twitch" aria-label="Twitch">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.26 3 2 6.84V20h5.4v3h3.06l3-3h4.5L22 15.96V3H4.26zm15.74 12-3 3h-4.8l-2.7 2.7V18H5.4V5h14.6v10zM15.8 8h-1.8v4.8h1.8V8zm-4.8 0H9.2v4.8H11V8z"/>
+          </svg>
+        </a>
+
+        <!-- 5. Reddit -->
+        <a class="social-item social-reddit" href="https://reddit.com/user/LPgameboy" target="_blank" rel="noopener noreferrer" data-tooltip="Reddit" aria-label="Reddit">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.74c.69 0 1.25.56 1.25 1.25a1.25 1.25 0 0 1-2.49.17l-2.6-.55-.82 3.85c1.83.07 3.48.62 4.68 1.48a1.65 1.65 0 0 1 2.75 1.23c0 .65-.38 1.21-.93 1.48.04.24.06.48.06.73 0 3.06-3.56 5.54-7.95 5.54s-7.95-2.48-7.95-5.54c0-.25.02-.5.07-.74a1.65 1.65 0 0 1-.94-1.48 1.65 1.65 0 0 1 2.78-1.21c1.2-.85 2.83-1.4 4.64-1.47l.93-4.38a.35.35 0 0 1 .42-.27l3.08.66c.22-.45.69-.75 1.22-.75zM9.27 11.78a1.28 1.28 0 1 0 0 2.56 1.28 1.28 0 0 0 0-2.56zm5.47 0a1.28 1.28 0 1 0 0 2.56 1.28 1.28 0 0 0 0-2.56zm-5.2 4.24a.32.32 0 0 0-.02.45c.72.72 1.85.94 2.48.94s1.76-.22 2.48-.94a.32.32 0 0 0-.45-.45c-.55.55-1.47.74-2.03.74s-1.48-.19-2.03-.74a.32.32 0 0 0-.43 0z"/>
+          </svg>
+        </a>
+
+        <!-- 6. Xbox -->
+        <a class="social-item social-xbox" href="https://xbox.com/play/user/Chezz2413" target="_blank" rel="noopener noreferrer" data-tooltip="Xbox" aria-label="Xbox">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.1 20.5A11.96 11.96 0 0 0 12 24a11.96 11.96 0 0 0 7.9-3.5c-1.15-3.4-4.7-7.13-7.9-9.15-3.2 2.02-6.75 5.75-7.9 9.15zM20.9 19.3A11.97 11.97 0 0 0 24 12c0-3.36-1.38-6.4-3.6-8.57-1.6.15-4.36 1.7-6.86 4.1 2.9 2.98 6.4 7.72 7.36 11.77zM3.1 19.3c.96-4.05 4.46-8.79 7.36-11.77-2.5-2.4-5.26-3.95-6.86-4.1A11.97 11.97 0 0 0 0 12c0 2.86 1.01 5.49 2.7 7.55l.4-.25zM12 0C9.42 0 7.04.82 5.09 2.21c2.16.36 4.74 1.66 6.91 3.45 2.17-1.79 4.75-3.09 6.91-3.45A11.95 11.95 0 0 0 12 0z"/>
+          </svg>
+        </a>
+
+        <!-- 7. PlayStation (Copy Address) -->
+        <button type="button" id="psCopyBtn" class="social-item social-ps" data-copy="Chezz2413" data-tooltip="Copy Address" aria-label="Copy PlayStation ID">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9.5 4.2v15.6l3.3 1.1V8.4c0-.9.4-1.4 1.1-1.2.8.2 1.1.9 1.1 1.9v5.2c2.8 1.3 5 .2 5-3.2 0-3.2-1.4-4.7-4.5-5.8L9.5 4.2zM2.3 15.6c-1.5.6-1.8 1.7-.4 2.4 1.6.7 3.9.9 6.1.3v-1.9l-2.3.7c-.8.2-1.5.1-1.7-.2-.2-.3.2-.7 1-.9l3-1V13l-5.7 2.6zm19.6.8c-1.4-.6-3.4-.7-5.6-.1l-2.3.8v2l4.4-1.5c.8-.3 1.5-.2 1.7.1.2.3-.2.7-1 1l-5.1 1.8v2l7.7-2.8c1.6-.6 1.7-2.6.2-3.3z"/>
+          </svg>
+        </button>
+
+        <!-- 8. Custom Pink Square (BeatLeader) -->
+        <a class="social-item" href="https://golf.beatleader.com/u/76561198733100201/ranked" target="_blank" rel="noopener noreferrer" data-tooltip="BeatLeader" aria-label="BeatLeader">
+          <img class="glow-pink" src="https://r2.guns.lol/489cd96e-ef7d-44a3-8884-e051f836d3bd.webp" alt="BeatLeader" />
+        </a>
+
+        <!-- 9. Custom Meta (Horizon) -->
+        <a class="social-item" href="https://horizon.meta.com/profile/chezz2413" target="_blank" rel="noopener noreferrer" data-tooltip="Meta Horizon" aria-label="Meta Horizon">
+          <img class="glow-blue" src="https://r2.guns.lol/23c4ec20-154a-4c28-b9b6-90e967d0085e.webp" alt="Meta Horizon" />
+        </a>
+
+        <!-- 10. Discord Invite -->
+        <a class="social-item social-discord" href="https://discord.com/invite/qMcsg4Rq8H" target="_blank" rel="noopener noreferrer" data-tooltip="Discord Server" aria-label="Discord Server">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.45.87-.61 1.25a18.3 18.3 0 0 0-5.49 0c-.16-.39-.41-.87-.62-1.25a.08.08 0 0 0-.08-.04c-1.7.29-3.34.81-4.89 1.52a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.22-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1-.01-.13c.13-.09.25-.19.37-.29a.08.08 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.08.08 0 0 1 .08.01c.12.1.24.2.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.9a.08.08 0 0 0-.04.11c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42z"/>
+          </svg>
+        </a>
+
+        <!-- 11. Custom Voxel Cube (NameMC) -->
+        <a class="social-item" href="https://namemc.com/profile/Chezz2413.1" target="_blank" rel="noopener noreferrer" data-tooltip="NameMC" aria-label="NameMC">
+          <img class="glow-purple" src="https://r2.guns.lol/0d6a9a32-b2ac-4083-8306-9b68ea9b7674.webp" alt="NameMC" />
+        </a>
+      </nav>
+    </section>
+
+    <!-- Music Player Card -->
+    <section class="glass-card music-card" aria-label="Music player">
+      <img
+        id="albumArt"
+        class="album-art"
+        src="https://r2.guns.lol/c7becbf1-0df1-407e-b9ac-ef99e57a0b27.webp"
+        alt="Charlie's Inferno cover art"
+      />
+      <div class="player-body">
+        <div class="player-top">
+          <div id="trackTitle" class="track-title">Charlie's Inferno</div>
+          <div class="player-controls">
+            <button type="button" id="prevBtn" class="ctrl-btn" aria-label="Previous track" title="Previous track">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/>
+              </svg>
+            </button>
+            <button type="button" id="playPauseBtn" class="ctrl-btn" aria-label="Play or pause" title="Play / Pause">
+              <svg id="iconPlay" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              <svg id="iconPause" viewBox="0 0 24 24" aria-hidden="true" style="display: none;">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+              </svg>
+            </button>
+            <button type="button" id="nextBtn" class="ctrl-btn" aria-label="Next track" title="Next track">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="progress-row">
+          <span id="currentTime" class="time-label">0:00</span>
+          <div id="progressBar" class="progress-bar-wrap" role="slider" aria-label="Audio progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+          <span id="totalTime" class="time-label right">3:45</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <audio id="bgAudio" src="https://r2.guns.lol/cfe5c100-1c0b-4086-acff-373555a68c52.mp3" preload="metadata"></audio>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      // --- Rain Particle Canvas ---
+      const canvas = document.getElementById('rainCanvas');
+      const ctx = canvas.getContext('2d');
+      let drops = [];
+      let animId = null;
+
+      function initRain() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const count = Math.min(110, Math.max(45, Math.floor(canvas.width / 14)));
+        drops = [];
+        for (let i = 0; i < count; i++) {
+          drops.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            len: 12 + Math.random() * 18,
+            speed: 4.5 + Math.random() * 5.5,
+            drift: -0.7 - Math.random() * 0.6,
+            opacity: 0.14 + Math.random() * 0.28
+          });
+        }
+      }
+
+      function renderRain() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.lineWidth = 1.1;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < drops.length; i++) {
+          const d = drops[i];
+          ctx.strokeStyle = 'rgba(255, 245, 190, ' + d.opacity + ')';
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x + d.drift * 2.2, d.y + d.len);
+          ctx.stroke();
+
+          d.x += d.drift;
+          d.y += d.speed;
+
+          if (d.y > canvas.height + 20) {
+            d.y = -20 - Math.random() * 40;
+            d.x = Math.random() * (canvas.width + 60);
+          }
+          if (d.x < -20) {
+            d.x = canvas.width + 10;
+          }
+        }
+        animId = window.requestAnimationFrame(renderRain);
+      }
+
+      window.addEventListener('resize', function () {
+        if (animId) window.cancelAnimationFrame(animId);
+        initRain();
+        renderRain();
+      });
+
+      initRain();
+      renderRain();
+
+      // --- Playlist Audio Player & Splash Screen ---
+      const playlist = [
+        {
+          title: "Charlie's Inferno",
+          duration: 225,
+          durationText: '3:45',
+          cover: 'https://r2.guns.lol/c7becbf1-0df1-407e-b9ac-ef99e57a0b27.webp',
+          src: 'https://r2.guns.lol/cfe5c100-1c0b-4086-acff-373555a68c52.mp3'
+        },
+        {
+          title: 'Bad Piggies',
+          duration: 160,
+          durationText: '2:40',
+          cover: 'https://r2.guns.lol/ca5051cd-b9d1-4e82-89c8-aee18511b2e7.webp',
+          src: 'https://r2.guns.lol/dee6b718-3a89-4dfc-b875-478c2c339270.mp3'
+        }
+      ];
+      let currentTrackIndex = 0;
+
+      const audio = document.getElementById('bgAudio');
+      const albumArt = document.getElementById('albumArt');
+      const trackTitle = document.getElementById('trackTitle');
+      const splash = document.getElementById('splashOverlay');
+      const muteToggle = document.getElementById('muteToggle');
+      const iconVolumeOn = document.getElementById('iconVolumeOn');
+      const iconVolumeOff = document.getElementById('iconVolumeOff');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const iconPlay = document.getElementById('iconPlay');
+      const iconPause = document.getElementById('iconPause');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const progressBar = document.getElementById('progressBar');
+      const progressFill = document.getElementById('progressFill');
+      const currentTimeEl = document.getElementById('currentTime');
+      const totalTimeEl = document.getElementById('totalTime');
+
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '0:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      function syncPlayUI() {
+        const playing = !audio.paused && !audio.ended;
+        iconPlay.style.display = playing ? 'none' : 'block';
+        iconPause.style.display = playing ? 'block' : 'none';
+      }
+
+      function syncMuteUI() {
+        iconVolumeOn.style.display = audio.muted ? 'none' : 'block';
+        iconVolumeOff.style.display = audio.muted ? 'block' : 'none';
+      }
+
+      function loadTrack(index, autoplay) {
+        currentTrackIndex = (index + playlist.length) % playlist.length;
+        const track = playlist[currentTrackIndex];
+        audio.src = track.src;
+        audio.currentTime = 0;
+        albumArt.src = track.cover;
+        albumArt.alt = track.title + ' cover art';
+        trackTitle.textContent = track.title;
+        totalTimeEl.textContent = track.durationText;
+        currentTimeEl.textContent = '0:00';
+        progressFill.style.width = '0%';
+        progressBar.setAttribute('aria-valuenow', '0');
+
+        if (autoplay) {
+          const p = audio.play();
+          if (p && typeof p.then === 'function') {
+            p.then(syncPlayUI).catch(syncPlayUI);
+          }
+        } else {
+          syncPlayUI();
+        }
+      }
+
+      function enterPage() {
+        splash.classList.add('hidden');
+        audio.volume = 0.55;
+        const p = audio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(syncPlayUI).catch(syncPlayUI);
+        }
+      }
+
+      splash.addEventListener('click', enterPage);
+
+      muteToggle.addEventListener('click', function () {
+        audio.muted = !audio.muted;
+        syncMuteUI();
+      });
+
+      playPauseBtn.addEventListener('click', function () {
+        if (audio.paused) {
+          const p = audio.play();
+          if (p && typeof p.then === 'function') {
+            p.then(syncPlayUI).catch(syncPlayUI);
+          }
+        } else {
+          audio.pause();
+          syncPlayUI();
+        }
+      });
+
+      prevBtn.addEventListener('click', function () {
+        const wasPlaying = !audio.paused;
+        loadTrack(currentTrackIndex - 1, wasPlaying);
+      });
+
+      nextBtn.addEventListener('click', function () {
+        const wasPlaying = !audio.paused;
+        loadTrack(currentTrackIndex + 1, wasPlaying);
+      });
+
+      audio.addEventListener('ended', function () {
+        loadTrack(currentTrackIndex + 1, true);
+      });
+
+      audio.addEventListener('loadedmetadata', function () {
+        if (isFinite(audio.duration) && audio.duration > 0) {
+          totalTimeEl.textContent = formatTime(audio.duration);
+        }
+      });
+
+      audio.addEventListener('timeupdate', function () {
+        const fallbackDur = playlist[currentTrackIndex].duration || 180;
+        const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : fallbackDur;
+        const pct = Math.min(100, Math.max(0, (audio.currentTime / dur) * 100));
+        progressFill.style.width = pct + '%';
+        progressBar.setAttribute('aria-valuenow', String(Math.round(pct)));
+        currentTimeEl.textContent = formatTime(audio.currentTime);
+      });
+
+      audio.addEventListener('play', syncPlayUI);
+      audio.addEventListener('pause', syncPlayUI);
+
+      function seekFromEvent(e) {
+        const rect = progressBar.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        const fallbackDur = playlist[currentTrackIndex].duration || 180;
+        const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : fallbackDur;
+        audio.currentTime = ratio * dur;
+        progressFill.style.width = (ratio * 100) + '%';
+      }
+
+      progressBar.addEventListener('click', seekFromEvent);
+      progressBar.addEventListener('keydown', function (e) {
+        const fallbackDur = playlist[currentTrackIndex].duration || 180;
+        const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : fallbackDur;
+        if (e.key === 'ArrowRight') {
+          audio.currentTime = Math.min(dur, audio.currentTime + 5);
+        } else if (e.key === 'ArrowLeft') {
+          audio.currentTime = Math.max(0, audio.currentTime - 5);
+        }
+      });
+
+      // --- Live Discord Presence Updates (Lanyard REST API) ---
+      const DISCORD_USER_ID = '1216257021985423363';
+      const profileAvatarEl = document.getElementById('profileAvatar');
+      const discordAvatarEl = document.getElementById('discordAvatar');
+      const discordStatusDotEl = document.getElementById('discordStatusDot');
+      const discordUsernameEl = document.getElementById('discordUsername');
+      const discordGuildPillEl = document.getElementById('discordGuildPill');
+      const discordGuildBadgeEl = document.getElementById('discordGuildBadge');
+      const discordGuildTagEl = document.getElementById('discordGuildTag');
+      const discordStatusTextEl = document.getElementById('discordStatusText');
+      const discordActivityTextEl = document.getElementById('discordActivityText');
+      let discordPollTimer = null;
+
+      function getStatusMarkup(status) {
+        if (status === 'online') {
+          return {
+            label: 'Online',
+            svg: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#23a55a"/></svg>'
+          };
+        }
+        if (status === 'dnd') {
+          return {
+            label: 'Do Not Disturb',
+            svg: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#f23f43"/><rect x="4" y="6.7" width="8" height="2.6" rx="1.3" fill="#141414"/></svg>'
+          };
+        }
+        if (status === 'idle') {
+          return {
+            label: 'Idle',
+            svg: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#f0b232" d="M8 1a7 7 0 1 0 7 7 5.2 5.2 0 0 1-7-7z"/></svg>'
+          };
+        }
+        return {
+          label: 'Offline',
+          svg: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="#80848e" stroke-width="2.5"/></svg>'
+        };
+      }
+
+      async function fetchDiscordPresence() {
+        try {
+          const res = await fetch('https://api.lanyard.rest/v1/users/' + DISCORD_USER_ID);
+          if (res.status === 404) {
+            if (discordPollTimer) {
+              clearInterval(discordPollTimer);
+              discordPollTimer = null;
+            }
+            return;
+          }
+          if (!res.ok) return;
+          const json = await res.json();
+          if (!json || !json.success || !json.data) return;
+
+          const data = json.data;
+          const user = data.discord_user;
+
+          if (user) {
+            if (user.username) {
+              discordUsernameEl.textContent = user.username;
+            }
+            if (user.avatar) {
+              const ext = user.avatar.indexOf('a_') === 0 ? 'gif' : 'webp';
+              const avatarUrl = 'https://cdn.discordapp.com/avatars/' + user.id + '/' + user.avatar + '.' + ext + '?size=512';
+              discordAvatarEl.src = avatarUrl;
+              profileAvatarEl.src = avatarUrl;
+            }
+            if (user.primary_guild && user.primary_guild.tag) {
+              discordGuildPillEl.style.display = 'inline-flex';
+              discordGuildTagEl.textContent = user.primary_guild.tag;
+              if (user.primary_guild.identity_guild_id && user.primary_guild.badge) {
+                discordGuildBadgeEl.src = 'https://cdn.discordapp.com/clan-badges/' + user.primary_guild.identity_guild_id + '/' + user.primary_guild.badge + '.png';
+                discordGuildBadgeEl.style.display = 'block';
+              }
+            }
+          }
+
+          // Update status dot
+          const statusInfo = getStatusMarkup(data.discord_status || 'offline');
+          discordStatusDotEl.innerHTML = statusInfo.svg;
+          discordStatusDotEl.title = statusInfo.label;
+          discordStatusDotEl.setAttribute('aria-label', statusInfo.label + ' status');
+
+          // Update custom status (type 4)
+          const activities = Array.isArray(data.activities) ? data.activities : [];
+          const customStatus = activities.find(function (a) { return a.type === 4; });
+          discordStatusTextEl.textContent = '';
+
+          if (customStatus && (customStatus.emoji || customStatus.state)) {
+            if (customStatus.emoji) {
+              if (customStatus.emoji.id) {
+                const img = document.createElement('img');
+                img.className = 'custom-emoji';
+                img.alt = customStatus.emoji.name || 'emoji';
+                img.src = 'https://cdn.discordapp.com/emojis/' + customStatus.emoji.id + '.' + (customStatus.emoji.animated ? 'gif' : 'webp');
+                discordStatusTextEl.appendChild(img);
+              } else if (customStatus.emoji.name) {
+                discordStatusTextEl.appendChild(document.createTextNode(customStatus.emoji.name + ' '));
+              }
+            }
+            if (customStatus.state) {
+              discordStatusTextEl.appendChild(document.createTextNode(customStatus.state));
+            }
+            discordStatusTextEl.style.display = 'flex';
+          } else {
+            discordStatusTextEl.textContent = statusInfo.label;
+            discordStatusTextEl.style.display = 'flex';
+          }
+
+          // Update live game / Spotify activity
+          let activityLabel = '';
+          if (data.listening_to_spotify && data.spotify) {
+            activityLabel = 'Listening to ' + data.spotify.song + ' — ' + data.spotify.artist;
+          } else {
+            const activeApp = activities.find(function (a) { return a.type !== 4; });
+            if (activeApp && activeApp.name) {
+              const prefix = activeApp.type === 2 ? 'Listening to ' : activeApp.type === 3 ? 'Watching ' : activeApp.type === 1 ? 'Streaming ' : 'Playing ';
+              activityLabel = prefix + activeApp.name + (activeApp.details ? ' — ' + activeApp.details : '');
+            }
+          }
+
+          if (activityLabel) {
+            discordActivityTextEl.textContent = activityLabel;
+            discordActivityTextEl.style.display = 'block';
+          } else {
+            discordActivityTextEl.textContent = '';
+            discordActivityTextEl.style.display = 'none';
+          }
+        } catch (err) {
+          // Keep fallback Discord card state if offline or unavailable
+        }
+      }
+
+      fetchDiscordPresence();
+      if (discordPollTimer) clearInterval(discordPollTimer);
+      discordPollTimer = setInterval(fetchDiscordPresence, 15000);
+
+      // --- Copy PlayStation ID Toast ---
+      const toast = document.getElementById('toast');
+      const psCopyBtn = document.getElementById('psCopyBtn');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove('show');
+        }, 2200);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(
+            function () { showToast('Copied "' + text + '" to clipboard'); },
+            function () { fallbackCopy(text); }
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied "' + text + '" to clipboard');
+        } catch (err) {
+          showToast('PlayStation ID: ' + text);
+        }
+        document.body.removeChild(ta);
+      }
+
+      psCopyBtn.addEventListener('click', function () {
+        const val = psCopyBtn.getAttribute('data-copy') || 'Chezz2413';
+        copyText(val);
+      });
+    })();
+  </script>
+</body>
+</html>
